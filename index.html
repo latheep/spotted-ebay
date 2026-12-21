@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotted Clothing | eBay Product Builder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#161616;font:15px Arial,sans-serif}header{background:#111;color:#fff;padding:23px 5%}header strong{font-size:22px;letter-spacing:1px}header div{color:#ccc;margin-top:4px}main{max-width:1260px;margin:auto;padding:20px}section{background:#fff;padding:22px;margin-bottom:20px;border:1px solid #ddd;border-radius:8px}h2{font-size:19px}label{display:block;font-weight:bold;margin:16px 0 7px}input,select,textarea{width:100%;padding:11px;border:1px solid #bbb;border-radius:5px;font:inherit;background:#fff}button{background:#111;color:#fff;border:none;padding:12px 17px;border-radius:4px;cursor:pointer;margin:8px 7px 8px 0}button.secondary{background:#eee;color:#111}button:hover{opacity:.85}.topgrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:25px}.chartscroll{overflow:auto;margin-top:15px}table{border-collapse:collapse;width:100%}td,th{padding:6px;text-align:left}#measure input{min-width:85px}#guide{width:100%;height:auto;max-height:240px;object-fit:contain;background:#fafafa}#notice{font-size:13px;color:#666}#status{margin:10px 0;font-weight:bold}iframe{width:100%;height:920px;border:1px solid #ddd}#output{font:12px Consolas,monospace;min-height:160px}@media(max-width:740px){main{padding:10px}section{padding:14px}.topgrid{grid-template-columns:1fr}}
+</style></head><body>
+<header><strong>SPOTTED CLOTHING</strong><div>eBay Listing Builder</div></header>
+<main><section>
+<label for="title">Product Title</label><input id="title" placeholder="Enter product title">
+<label for="type">Product Type</label><select id="type"></select>
+<div class="topgrid"><div>
+<label for="features">Features (one per line)</label><textarea id="features" rows="6"></textarea>
+<label for="fabric">Fabric (editable suggestion)</label><textarea id="fabric" rows="2"></textarea>
+<p id="notice">Suggested product details can be edited to match the garment.</p>
+</div><div><label>How to Measure</label><img id="guide" alt="Selected measurement guide">
+<div id="guideStatus" role="status" style="font-size:12px;color:#777"></div>
+<label for="url">Measurement image URL (editable)</label><input id="url" type="url" placeholder="https://..."></div></div>
+<label for="cols">Measurement columns (comma separated)</label><input id="cols">
+<div class="chartscroll"><table id="measure"></table></div>
+<button class="secondary" id="add">+ Add Size</button>
+<div><button id="generate">Generate Listing</button><button class="secondary" id="reset">Reset</button></div>
+<div id="status" role="status"></div>
+</section><section><h2>Listing Preview</h2><iframe id="preview" title="Listing preview" sandbox=""></iframe>
+<h2>HTML Code</h2><textarea id="output" readonly rows="9"></textarea>
+<button id="copy">Copy HTML</button><button class="secondary" id="download">Save Listing HTML</button>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+const url=id=>'https://i.ebayimg.com/images/g/'+id+'/s-l1600.webp';
+const top='Chest (Pit to Pit), Shoulder, Length';
+const bottom='Waist (Flat), Length, Inseam';
+const presets={
+'T-Shirt':[url('IbMAAeSw4Q1rKXff'),'Short Sleeves\nCrew Neck\nStraight Hem','100% Cotton',top],
+'Polo':[url('IbMAAeSw4Q1rKXff'),'Short Sleeves\nPolo Collar\nButton Placket','100% Cotton',top],
+'Sweatshirt':[url('sZYAAeSwZzxrKWVU'),'Long Sleeves\nRib Knit Cuffs\nRib Knit Hem','60% Cotton, 40% Polyester',top],
+'Sweater':[url('sZYAAeSwZzxrKWVU'),'Long Sleeves\nKnit Construction\nRib Knit Cuffs','Cotton Blend',top],
+'Hoodie':[url('O0sAAeSw2nhrKXjL'),'Hooded Neck\nLong Sleeves\nRib Knit Cuffs\nKangaroo Pocket','60% Cotton, 40% Polyester',top],
+'Jacket':[url('OMQAAeSweu5rKXkB'),'Full Zip Front\nLong Sleeves\nSide Pockets','100% Polyester',top],
+'Vest':[url('TCUAAeSwF5NrKXnZ'),'Sleeveless\nFull Zip Front\nSide Pockets','100% Polyester',top],
+'Button-Down Shirt':[url('R6AAAeSwSYtrKXml'),'Button Front\nCollared Neck\nLong Sleeves\nButton Cuffs','100% Cotton',top+', Sleeve'],
+'Pants':[url('OqQAAeSw3oprKXdt'),'Belt Loops\nButton and Zip Fly\nFront Pockets\nBack Pockets','98% Cotton, 2% Elastane',bottom],
+'Shorts':[url('nz8AAeSwVA9rKXZ~'),'Waistband\nSide Pockets\nAbove Knee Length','100% Cotton',bottom],
+'Dress':[url('VWwAAeSwLnNrKXta'),'V-Neck\nDefined Waist\nFlared Hem','Polyester Blend','Bust (Flat), Shoulder, Waist (Flat), Length']
+};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const columns=()=>['Size',...$('cols').value.split(',').map(x=>x.trim()).filter(Boolean)];
+let rows=[[]],oldCols=[],lastType='';
+function capture(){rows=[...$('measure').querySelectorAll('tbody tr')].map(tr=>[...tr.querySelectorAll('input')].map(i=>i.value))}
+function draw(){let cs=columns();$('measure').innerHTML='<thead><tr>'+cs.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th></th></tr></thead><tbody>'+rows.map((r,i)=>'<tr>'+cs.map((c,j)=>'<td><input aria-label="'+esc(c)+'" value="'+esc(r[j]||'')+'"></td>').join('')+'<td><button class="secondary" data-row="'+i+'">Remove</button></td></tr>').join('')+'</tbody>';oldCols=cs}
+function guide(){let u=$('url').value.trim();$('guideStatus').textContent='';try{let a=new URL(u);if(a.protocol!=='https:')throw Error();$('guide').src=a.href}catch{$('guide').removeAttribute('src');$('guideStatus').textContent='Please enter an HTTPS image URL.'}}
+$('guide').onerror=()=>{$('guideStatus').textContent='Image could not load. Check the URL or replace it with another HTTPS image link.'};
+$('guide').onload=()=>{$('guideStatus').textContent='Measurement guide loaded.'};
+function apply(){let p=presets[$('type').value];$('features').value=p[1];$('fabric').value=p[2];$('cols').value=p[3];$('url').value=p[0];rows=[[]];draw();guide()}
+Object.keys(presets).forEach(x=>$('type').add(new Option(x,x)));
+$('type').onchange=()=>{capture();if(rows.some(r=>r.some(Boolean))&&!confirm('Changing product type resets features, fabric and size rows. Continue?')){$('type').value=lastType;return}lastType=$('type').value;apply()};
+$('cols').onchange=()=>{capture();let cs=columns();rows=rows.map(r=>cs.map((c,j)=>{let n=oldCols.indexOf(c);return n>=0?r[n]||'':oldCols.length===cs.length?r[j]||'':''}));draw()};
+$('measure').onclick=e=>{if(e.target.dataset.row!==undefined){capture();rows.splice(Number(e.target.dataset.row),1);if(!rows.length)rows=[[]];draw()}};
+$('add').onclick=()=>{capture();rows.push([]);draw()};
+$('url').onchange=guide;
+const head=x=>'<div style="padding:10px;background:#111;color:white;font-weight:bold">'+x+'</div>';
+const bullets=x=>x.split('\n').map(z=>z.trim()).filter(Boolean).map(z=>'<div style="padding:4px 0">&#10003; '+esc(z)+'</div>').join('');
+const tc='border:1px solid #aaa;padding:7px;text-align:center;';
+function generate(){
+capture();if(!$('title').value.trim()){$('status').textContent='Please enter a product title.';$('title').focus();return}
+const cs=columns(), data=rows.filter(r=>r.some(v=>String(v).trim()));
+let photo='';try{let u=new URL($('url').value);if(u.protocol==='https:')photo='<img src="'+esc(u.href)+'" alt="How to measure" style="width:100%;max-width:290px;height:auto">'}catch{}
+const sizes='<table style="width:100%;border-collapse:collapse;font-size:13px"><tr>'+cs.map(c=>'<th style="'+tc+'background:#222;color:white">'+esc(c)+'</th>').join('')+'</tr>'+data.map((r,i)=>'<tr style="background:'+(i%2?'#eee':'#fff')+'">'+cs.map((c,j)=>'<td style="'+tc+(j===0?'font-weight:bold;':'')+'">'+esc(r[j]||'—')+'</td>').join('')+'</tr>').join('')+'</table>';
+const sh=[['United States','4–8'],['Canada','3–7'],['United Kingdom','9–21'],['Europe','9–21'],['Worldwide','10–30']].map(v=>'<tr><td style="'+tc+'">'+v[0]+'</td><td style="'+tc+'">Tracked Shipping</td><td style="'+tc+'">'+v[1]+'</td></tr>').join('');
+const store='https://www.ebay.ca/str/spottedclothing';
+const cats={"Men's":['T-Shirts','Polos','Shirts','Hoodies','Sweatshirts','Jackets','Vests','Pants','Shorts','Footwear'],"Women's":['Tops','T-Shirts','Sweaters','Hoodies','Jackets','Vests','Pants','Shorts','Dresses','Footwear'],"Kids'":['Tops','Hoodies','Sweatshirts','Jackets','Pants','Shorts','Footwear']};
+const foot=Object.entries(cats).map(v=>'<div style="flex:1;min-width:120px"><strong>'+esc(v[0].toUpperCase())+'</strong>'+v[1].map(z=>'<div style="margin:8px 0"><a style="color:white" href="'+store+'?_nkw='+encodeURIComponent(v[0]+' '+z)+'">'+esc(z)+'</a></div>').join('')+'</div>').join('');
+const h='<div style="font-family:Arial,sans-serif;color:#111;max-width:1100px;margin:auto;line-height:1.5"><h2 style="font-size:24px">'+esc($('title').value)+'</h2>'+
+'<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px"><div style="flex:1;min-width:220px">'+head('FEATURES')+'<div style="padding:10px">'+bullets($('features').value)+'</div>'+head('FABRIC')+'<div style="padding:10px">'+bullets($('fabric').value)+'</div></div>'+
+'<div style="flex:1.4;min-width:250px">'+head('MEASUREMENTS')+sizes+'<p style="font-size:12px">All measurements in inches. Measurements may vary by 0.5&quot; to 1&quot;.</p></div>'+
+'<div style="flex:1;min-width:200px">'+head('HOW TO MEASURE')+'<div style="text-align:center">'+photo+'</div></div></div>'+
+'<div style="background:#111;color:white;text-align:center;padding:24px;margin:20px 0"><strong style="background:#bd1520;color:white;font-size:26px;padding:8px 16px;display:inline-block">WE PAY THE DUTY</strong><div style="font-weight:bold;margin:10px">USA &amp; CANADA ORDERS</div>We cover applicable import duties. No additional import duty charges upon delivery.</div>'+
+'<div style="display:flex;flex-wrap:wrap;gap:14px"><div style="flex:1;min-width:260px">'+head('SHIPPING & DELIVERY')+'<p>Dispatched within 1 business day.</p><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="'+tc+'">Destination</th><th style="'+tc+'">Method</th><th style="'+tc+'">Business days</th></tr>'+sh+'</table><p style="font-size:12px">Delivery estimates may vary. Duties may apply to other international destinations.</p></div>'+
+'<div style="flex:1;min-width:260px">'+head('RETURNS & REFUNDS')+'<p><strong>30-Day Return Policy</strong></p><p>Items must be unworn, unwashed and unaltered with original tags attached. Buyer pays return shipping unless the item is not as described.</p><p>Open a return request through eBay, pack securely and provide tracking. Refunds are issued to the original payment method.</p></div></div>'+
+'<p style="font-size:12px">Actual colors may vary due to screen settings.</p>'+
+'<div style="background:#111;color:white;padding:24px"><h2 style="text-align:center;margin-top:0">SHOP BY CATEGORY</h2><div style="display:flex;flex-wrap:wrap;gap:20px">'+foot+'</div><p style="text-align:center"><a style="color:white;font-weight:bold" href="'+store+'">VIEW ALL ITEMS</a></p></div></div>';
+$('output').value=h;$('preview').srcdoc=h;$('status').textContent='Listing generated. Review the preview before copying.';
+}
+$('generate').onclick=generate;
+$('reset').onclick=()=>{if(confirm('Reset the builder?')){$('title').value='';$('type').selectedIndex=0;lastType=$('type').value;apply();$('output').value='';$('preview').srcdoc='';$('status').textContent=''}};
+$('copy').onclick=async()=>{if(!$('output').value)return;try{await navigator.clipboard.writeText($('output').value);$('status').textContent='HTML copied.'}catch{$('output').select();$('status').textContent='Select and copy the HTML manually.'}};
+$('download').onclick=()=>{if(!$('output').value)return;let u=URL.createObjectURL(new Blob([$('output').value],{type:'text/html'}));let a=document.createElement('a');a.href=u;a.download='ebay-listing.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+lastType=$('type').value;apply();
+</script></body></html>
